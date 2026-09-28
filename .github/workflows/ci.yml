@@ -1,0 +1,39 @@
+name: CI
+
+# Free and deterministic. No cloud credentials, no BigQuery, no paid anything.
+# The Spark tests run against small hand-checkable frames in local mode, which
+# is enough to catch the failures that matter here: a metric computed wrongly,
+# or a baseline that can see the value it is supposed to predict.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: metrics, baselines, leakage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Tests
+        env:
+          PYTHONPATH: src
+        run: python -m pytest tests/ -q
